@@ -28,4 +28,3 @@ npm run dist         # 打包目前平臺的安裝檔
 | 架構、模組、翻譯路由、換線、已知限制 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Google API 金鑰、抵免額、支出上限、疑難排解 | [docs/GOOGLE_API_SETUP.md](docs/GOOGLE_API_SETUP.md) |
 | 使用方式、快捷鍵、平臺注意事項 | [README.md](README.md) |
-| 最初的方案研究與費用估算（部分資訊未驗證） | [docs/research-background.md](docs/research-background.md) |
