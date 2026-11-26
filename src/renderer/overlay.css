@@ -1,0 +1,34 @@
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
+  font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Hiragino Sans", system-ui, sans-serif; }
+#frame { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center;
+  padding: 8px; box-sizing: border-box; }
+body.edit #frame { outline: 3px dashed #4cc2ff; background: rgba(0,0,0,.25); -webkit-app-region: drag; }
+#hint { display: none; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+  white-space: nowrap; padding: 2px 12px; border-radius: 999px;
+  background: #0b1220; color: #4cc2ff; font-size: 14px; }
+body.edit #hint { display: block; }
+
+/* 連續捲動字幕：固定字級，新字在最下方，舊字往上捲出並淡出 */
+#box { display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box;
+  padding: .3em .8em; border-radius: .4em; color: #fff; text-align: center;
+  background: rgba(0,0,0,var(--op,.78)); }
+#box[hidden] { display: none; }
+.area { overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--fs,36px) * 1.1));
+          mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--fs,36px) * 1.1)); }
+.area[hidden] { display: none; }
+#origArea { flex: 0 1 36%; border-bottom: 1px solid rgba(255,255,255,.18); padding-bottom: .25em; margin-bottom: .25em; }
+#tranArea { flex: 1 1 0; min-height: 0; }
+#origText { font-size: calc(var(--fs,36px) * .62); line-height: 1.3; opacity: .92; }
+#tranText { font-size: calc(var(--fs,36px) * 1.1); line-height: 1.25; font-weight: 600; color: #ffe27a; }
+#origText, #tranText { white-space: pre-wrap; overflow-wrap: anywhere; }
+/* 還在講的尾巴：同樣大小，只是較淡，表示可能還會變動 */
+.t { opacity: .65; }
+
+/* 分頁模式：整頁出現、置中；不使用捲動淡出遮罩 */
+body.paged .area { -webkit-mask-image: none; mask-image: none; justify-content: center; }
+body.paged #origArea { flex: 0 0 auto; }
+body.paged #tranArea { flex: 1 1 auto; }
+.fade { animation: fadein .18s ease-out; }
+@keyframes fadein { from { opacity: .2; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fade { animation: none; } }

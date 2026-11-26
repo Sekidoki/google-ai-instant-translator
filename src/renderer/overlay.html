@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'">
+<title>Overlay</title>
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+  <div id="frame">
+    <div id="hint">編輯模式：拖曳移動、拖邊緣縮放；再按 Ctrl/Cmd+Alt+E 結束</div>
+    <div id="box" hidden>
+      <div id="origArea" class="area"><div id="origText"></div></div>
+      <div id="tranArea" class="area"><div id="tranText"></div></div>
+    </div>
+  </div>
+  <script src="overlay.js"></script>
+</body>
+</html>

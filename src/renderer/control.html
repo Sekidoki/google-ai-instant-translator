@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:">
+<title>AI Instant Translator</title>
+<link rel="stylesheet" href="control.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>即時翻譯字幕</h1>
+    <span id="state" class="pill">未啟動</span>
+  </header>
+
+  <section>
+    <h2>1. Google API 金鑰</h2>
+    <div class="row">
+      <input id="apiKey" type="password" placeholder="貼上 Gemini API 金鑰（儲存後以系統加密保存）" autocomplete="off">
+      <button id="saveKey">儲存</button>
+    </div>
+    <p id="keyInfo" class="note"></p>
+  </section>
+
+  <section>
+    <h2>2. 輸入與輸出</h2>
+    <label>麥克風 <select id="mic"></select></label>
+    <div class="meter"><div id="level"></div></div>
+    <label>字幕顯示螢幕 <select id="display"></select></label>
+    <div class="grid2">
+      <label>翻譯成
+        <select id="targetLang"><option value="zh">臺灣正體中文</option><option value="en">English</option><option value="ja">日本語</option></select>
+      </label>
+      <label>發言本身已是該語言時，改翻成
+        <select id="fallbackLang"><option value="en">English</option><option value="zh">臺灣正體中文</option><option value="ja">日本語</option></select>
+      </label>
+    </div>
+    <p class="note">例：翻成「臺灣正體中文」＋ 改翻「English」→ 日文、英文發言顯示中文，中文發言顯示英文。</p>
+    <label>語言提示（空白＝自動偵測）
+      <input id="hints" placeholder="例：ja-JP, en-US, zh-TW">
+    </label>
+  </section>
+
+  <section>
+    <h2>3. 字幕外觀</h2>
+    <div class="grid">
+      <label>字級 <input id="fontSize" type="range" min="16" max="96" step="2"><output id="fontSizeV"></output></label>
+      <label>背景不透明度 <input id="opacity" type="range" min="0" max="1" step="0.05"><output id="opacityV"></output></label>
+      <label>無新字幕後隱藏（秒） <input id="hideAfterSec" type="number" min="2" max="60"></label>
+    </div>
+    <label>顯示模式
+      <select id="displayMode">
+        <option value="paged">分頁（建議）：一次一頁，依閱讀速度停留，較好讀</option>
+        <option value="live">即時捲動：邊講邊出現，可看到翻譯過程</option>
+      </select>
+    </label>
+    <label>閱讀速度上限（字／秒，0＝自動）
+      <input id="readingCps" type="number" min="0" max="30" step="0.5">
+    </label>
+    <p class="note">自動值：中文 7、日文 5（未驗證的保守值）、英文 15。講得比閱讀速度快時，會自動精簡譯文，並以背景方式保留完整譯文存檔。</p>
+    <label class="check"><input id="showOriginal" type="checkbox"> 顯示原文</label>
+    <label class="check"><input id="showTranslation" type="checkbox"> 顯示譯文</label>
+    <label class="check"><input id="draftTranslate" type="checkbox"> 即時模式：講話途中就先翻譯正在講的部分（會增加 API 呼叫）</label>
+    <div class="row">
+      <button id="editBtn">調整字幕位置／大小</button>
+      <button id="toggleBtn">顯示／隱藏字幕</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>4. 術語表（選填）</h2>
+    <textarea id="glossary" rows="4" placeholder="每行一個。「Wikimedia」＝保持原樣；「維基媒體=Wikimedia」＝指定譯法"></textarea>
+  </section>
+
+  <section>
+    <h2>輸出資料夾</h2>
+    <div class="row">
+      <input id="outDir" type="text" readonly>
+      <button id="chooseOut">選擇…</button>
+      <button id="resetOut">預設</button>
+    </div>
+    <p id="outNote" class="note"></p>
+  </section>
+
+  <section class="run">
+    <button id="runBtn" class="primary">開始</button>
+    <button id="openBtn">開啟輸出資料夾</button>
+  </section>
+  <p id="error" class="error" hidden></p>
+
+  <section>
+    <h2>即時紀錄</h2>
+    <div id="log"></div>
+  </section>
+
+  <footer class="note">
+    快捷鍵：<kbd>Ctrl/Cmd+Alt+S</kbd> 開始／停止 ·
+    <kbd>Ctrl/Cmd+Alt+O</kbd> 顯示／隱藏字幕 ·
+    <kbd>Ctrl/Cmd+Alt+E</kbd> 調整位置
+  </footer>
+</main>
+<script src="control.js"></script>
+</body>
+</html>
