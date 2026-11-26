@@ -7,46 +7,57 @@
 <link rel="stylesheet" href="control.css">
 </head>
 <body>
-<main>
-  <header>
-    <h1>即時翻譯字幕</h1>
-    <span id="state" class="pill">未啟動</span>
-  </header>
-
-  <section>
-    <h2>1. Google API 金鑰</h2>
-    <div class="row">
-      <input id="apiKey" type="password" placeholder="貼上 Gemini API 金鑰（儲存後以系統加密保存）" autocomplete="off">
-      <button id="saveKey">儲存</button>
+<!-- 常駐工具列：最常用的「開始／停止」與狀態永遠看得到（會議／直播軟體的慣例） -->
+<div class="bar">
+  <div class="bar-in">
+    <div class="title">
+      <h1>即時翻譯字幕</h1>
+      <span id="state" class="pill"><i class="dot"></i><span id="stateText">未啟動</span></span>
     </div>
-    <p id="keyInfo" class="note"></p>
-  </section>
+    <div class="live">
+      <span class="meter-label">音量</span>
+      <div class="meter" role="meter" aria-label="麥克風音量"><div id="level"></div></div>
+    </div>
+    <div class="actions">
+      <button id="toggleBtn" title="Ctrl/Cmd+Alt+O">顯示／隱藏字幕</button>
+      <button id="runBtn" class="primary">開始</button>
+    </div>
+  </div>
+  <p id="error" class="error" role="alert" hidden></p>
+</div>
 
+<main>
   <section>
-    <h2>2. 輸入與輸出</h2>
-    <label>麥克風 <select id="mic"></select></label>
-    <div class="meter"><div id="level"></div></div>
-    <label>字幕顯示螢幕 <select id="display"></select></label>
+    <h2>輸入與輸出</h2>
     <div class="grid2">
+      <label>麥克風 <select id="mic"></select></label>
+      <label>字幕顯示螢幕 <select id="display"></select></label>
       <label>翻譯成
         <select id="targetLang"><option value="zh">臺灣正體中文</option><option value="en">English</option><option value="ja">日本語</option></select>
       </label>
-      <label>發言本身已是該語言時，改翻成
+      <label>發言已是該語言時，改翻成
         <select id="fallbackLang"><option value="en">English</option><option value="zh">臺灣正體中文</option><option value="ja">日本語</option></select>
       </label>
     </div>
     <p class="note">例：翻成「臺灣正體中文」＋ 改翻「English」→ 日文、英文發言顯示中文，中文發言顯示英文。</p>
-    <label>語言提示（空白＝自動偵測）
-      <input id="hints" placeholder="例：ja-JP, en-US, zh-TW">
-    </label>
   </section>
 
   <section>
-    <h2>3. 字幕外觀</h2>
+    <h2>字幕外觀</h2>
+    <!-- 即時預覽：調整時立刻看到結果，不必開始辨識 -->
+    <div class="stage" aria-label="字幕預覽">
+      <div id="pvBox" class="pv">
+        <div id="pvOrig" class="pv-o">これは字幕のプレビューです。</div>
+        <div id="pvTran" class="pv-t">這是字幕預覽。</div>
+      </div>
+    </div>
     <div class="grid">
-      <label>字級 <input id="fontSize" type="range" min="16" max="96" step="2"><output id="fontSizeV"></output></label>
-      <label>背景不透明度 <input id="opacity" type="range" min="0" max="1" step="0.05"><output id="opacityV"></output></label>
-      <label>無新字幕後隱藏（秒） <input id="hideAfterSec" type="number" min="2" max="60"></label>
+      <label>字級 <span class="rng"><input id="fontSize" type="range" min="16" max="96" step="2"><output id="fontSizeV"></output></span></label>
+      <label>背景不透明度 <span class="rng"><input id="opacity" type="range" min="0" max="1" step="0.05"><output id="opacityV"></output></span></label>
+    </div>
+    <div class="checks">
+      <label class="check"><input id="showOriginal" type="checkbox"> 顯示原文</label>
+      <label class="check"><input id="showTranslation" type="checkbox"> 顯示譯文</label>
     </div>
     <label>顯示模式
       <select id="displayMode">
@@ -54,44 +65,50 @@
         <option value="live">即時捲動：邊講邊出現，可看到翻譯過程</option>
       </select>
     </label>
-    <label>閱讀速度上限（字／秒，0＝自動）
-      <input id="readingCps" type="number" min="0" max="30" step="0.5">
-    </label>
-    <p class="note">自動值：中文 7、日文 5（未驗證的保守值）、英文 15。講得比閱讀速度快時，會自動精簡譯文，並以背景方式保留完整譯文存檔。</p>
-    <label class="check"><input id="showOriginal" type="checkbox"> 顯示原文</label>
-    <label class="check"><input id="showTranslation" type="checkbox"> 顯示譯文</label>
-    <label class="check"><input id="draftTranslate" type="checkbox"> 即時模式：講話途中就先翻譯正在講的部分（會增加 API 呼叫）</label>
     <div class="row">
-      <button id="editBtn">調整字幕位置／大小</button>
-      <button id="toggleBtn">顯示／隱藏字幕</button>
+      <button id="editBtn" title="Ctrl/Cmd+Alt+E">調整字幕位置／大小</button>
     </div>
   </section>
-
-  <section>
-    <h2>4. 術語表（選填）</h2>
-    <textarea id="glossary" rows="4" placeholder="每行一個。「Wikimedia」＝保持原樣；「維基媒體=Wikimedia」＝指定譯法"></textarea>
-  </section>
-
-  <section>
-    <h2>輸出資料夾</h2>
-    <div class="row">
-      <input id="outDir" type="text" readonly>
-      <button id="chooseOut">選擇…</button>
-      <button id="resetOut">預設</button>
-    </div>
-    <p id="outNote" class="note"></p>
-  </section>
-
-  <section class="run">
-    <button id="runBtn" class="primary">開始</button>
-    <button id="openBtn">開啟輸出資料夾</button>
-  </section>
-  <p id="error" class="error" hidden></p>
 
   <section>
     <h2>即時紀錄</h2>
-    <div id="log"></div>
+    <div id="log" aria-live="polite"><p class="empty">開始後，辨識與翻譯結果會顯示在這裡。</p></div>
+    <div class="row"><button id="openBtn">開啟輸出資料夾</button></div>
   </section>
+
+  <!-- 進階設定預設收合；尚未設定金鑰時會自動展開 -->
+  <details id="keyBox">
+    <summary>Google API 金鑰 <span id="keyBadge" class="badge"></span></summary>
+    <div class="body">
+      <div class="row">
+        <input id="apiKey" type="password" placeholder="貼上 Gemini API 金鑰（儲存後以系統加密保存）" autocomplete="off">
+        <button id="saveKey">儲存</button>
+      </div>
+      <p id="keyInfo" class="note"></p>
+    </div>
+  </details>
+
+  <details>
+    <summary>進階設定</summary>
+    <div class="body">
+      <label>語言提示（空白＝自動偵測）
+        <input id="hints" placeholder="例：ja-JP, en-US, zh-TW">
+      </label>
+      <div class="grid2">
+        <label>無新字幕後隱藏（秒） <input id="hideAfterSec" type="number" min="2" max="60"></label>
+        <label>閱讀速度上限（字／秒，0＝自動） <input id="readingCps" type="number" min="0" max="30" step="0.5"></label>
+      </div>
+      <p class="note">自動值：中文 7、日文 5（未驗證的保守值）、英文 15。講得比閱讀速度快時，會自動精簡譯文，並以背景方式保留完整譯文存檔。</p>
+      <label class="check"><input id="draftTranslate" type="checkbox"> 即時模式：講話途中就先翻譯正在講的部分（會增加 API 呼叫）</label>
+      <label>術語表（選填）
+        <textarea id="glossary" rows="4" placeholder="每行一個。「Wikimedia」＝保持原樣；「維基媒體=Wikimedia」＝指定譯法"></textarea>
+      </label>
+      <label>輸出資料夾
+        <span class="row"><input id="outDir" type="text" readonly><button id="chooseOut">選擇…</button><button id="resetOut">預設</button></span>
+      </label>
+      <p id="outNote" class="note"></p>
+    </div>
+  </details>
 
   <footer class="note">
     快捷鍵：<kbd>Ctrl/Cmd+Alt+S</kbd> 開始／停止 ·

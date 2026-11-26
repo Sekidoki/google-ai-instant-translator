@@ -14,8 +14,9 @@ async function loadSettings() {
   bound.forEach((k) => ($(k).value = s[k]));
   checks.forEach((k) => ($(k).checked = s[k]));
   $('hints').value = (s.languageHints || []).join(', ');
-  $('fontSizeV').value = s.fontSize;
-  $('opacityV').value = s.opacity;
+  $('fontSizeV').value = s.fontSize + ' px';
+  $('opacityV').value = Math.round(s.opacity * 100) + '%';
+  updatePreview();
   showKeySource(s.keySource);
   const displays = await window.api.listDisplays();
   $('display').innerHTML = displays.map((d) => `<option value="${d.id}">${d.label}</option>`).join('');
@@ -24,6 +25,9 @@ async function loadSettings() {
 }
 
 function showKeySource(src) {
+  $('keyBadge').textContent = src === 'none' || !src ? '尚未設定' : '已設定';
+  $('keyBadge').className = 'badge ' + (src === 'none' || !src ? 'warn' : 'ok');
+  if (!src || src === 'none') $('keyBox').open = true;
   $('keyInfo').textContent =
     src === 'stored' ? '已儲存金鑰（系統加密）。' :
     src === 'env' ? '使用環境變數／.env 內的 GEMINI_API_KEY。' :
@@ -34,11 +38,26 @@ bound.forEach((k) =>
   $(k).addEventListener('input', () => {
     const v = $(k).type === 'range' || $(k).type === 'number' ? Number($(k).value) : $(k).value;
     window.api.setSettings({ [k]: v });
-    if (k === 'fontSize') $('fontSizeV').value = v;
-    if (k === 'opacity') $('opacityV').value = v;
+    if (k === 'fontSize') $('fontSizeV').value = v + ' px';
+    if (k === 'opacity') $('opacityV').value = Math.round(v * 100) + '%';
+    updatePreview();
   })
 );
-checks.forEach((k) => $(k).addEventListener('change', () => window.api.setSettings({ [k]: $(k).checked })));
+checks.forEach((k) =>
+  $(k).addEventListener('change', () => {
+    window.api.setSettings({ [k]: $(k).checked });
+    updatePreview();
+  })
+);
+
+// 預覽：與字幕視窗同樣的字級比例與不透明度
+function updatePreview() {
+  $('pvBox').style.setProperty('--fs', $('fontSize').value + 'px');
+  $('pvBox').style.setProperty('--op', $('opacity').value);
+  $('pvOrig').hidden = !$('showOriginal').checked;
+  $('pvTran').hidden = !$('showTranslation').checked;
+  $('pvBox').hidden = $('pvOrig').hidden && $('pvTran').hidden;
+}
 $('hints').addEventListener('change', () =>
   window.api.setSettings({ languageHints: $('hints').value.split(/[,\s]+/).filter(Boolean) })
 );
@@ -105,7 +124,7 @@ function setRunning(on) {
   running = on;
   $('runBtn').textContent = on ? '停止' : '開始';
   $('runBtn').classList.toggle('stop', on);
-  $('state').textContent = on ? '執行中' : '未啟動';
+  $('stateText').textContent = on ? '執行中' : '未啟動';
   $('state').classList.toggle('on', on);
   $('mic').disabled = on;
 }
@@ -129,7 +148,7 @@ async function toggleRun() {
         await window.api.stop();
         throw e;
       }
-      $('log').innerHTML = '';
+      $('log').textContent = '';
       setRunning(true);
     } else {
       await stopCapture();
@@ -160,12 +179,13 @@ function showOutput(info) {
 $('chooseOut').addEventListener('click', async () => showOutput(await window.api.chooseOutput()));
 $('resetOut').addEventListener('click', async () => showOutput(await window.api.resetOutput()));
 
-window.api.onStatus((s) => ($('state').textContent = running ? `執行中（${s}）` : s));
+window.api.onStatus((s) => ($('stateText').textContent = running ? `執行中（${s}）` : s));
 window.api.onError((m) => showError(m));
 window.api.onLog((e) => {
   const d = document.createElement('div');
   d.className = 'item';
   const o = document.createElement('div');
+  o.className = 'orig';
   o.textContent = e.text;
   const t = document.createElement('div');
   t.className = 'tr';

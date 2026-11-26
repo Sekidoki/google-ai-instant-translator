@@ -2,16 +2,18 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
   font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Hiragino Sans", system-ui, sans-serif; }
 #frame { position: fixed; inset: 0; display: flex; align-items: flex-end; justify-content: center;
   padding: 8px; box-sizing: border-box; }
-body.edit #frame { outline: 3px dashed #4cc2ff; background: rgba(0,0,0,.25); -webkit-app-region: drag; }
+body.edit #frame { outline: 3px dashed #4cc2ff; outline-offset: -3px; background: rgba(76,194,255,.12); -webkit-app-region: drag; cursor: move; }
 #hint { display: none; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
   white-space: nowrap; padding: 2px 12px; border-radius: 999px;
-  background: #0b1220; color: #4cc2ff; font-size: 14px; }
+  background: #0b1220; color: #4cc2ff; font-size: 14px; text-shadow: none; z-index: 1; }
 body.edit #hint { display: block; }
 
 /* 連續捲動字幕：固定字級，新字在最下方，舊字往上捲出並淡出 */
 #box { display: flex; flex-direction: column; width: 100%; height: 100%; box-sizing: border-box;
   padding: .3em .8em; border-radius: .4em; color: #fff; text-align: center;
-  background: rgba(0,0,0,var(--op,.78)); }
+  background: rgba(0,0,0,var(--op,.78));
+  /* 背景調淡時仍可讀：文字加細黑描邊式陰影（Netflix／YouTube 字幕的做法） */
+  text-shadow: 0 0 2px #000, 0 1px 3px rgba(0,0,0,.9); }
 #box[hidden] { display: none; }
 .area { overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--fs,36px) * 1.1));
