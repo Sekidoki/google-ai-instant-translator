@@ -15,4 +15,15 @@ function resolveOutputBase({ isPackaged, appPath, documentsPath, custom }) {
   return isPackaged ? path.join(documentsPath, APP_FOLDER) : path.join(appPath, 'outputs');
 }
 
-module.exports = { resolveOutputBase, APP_FOLDER };
+/**
+ * 術語表資料夾（獨立於輸出資料夾，避免被「輸出位置」設定帶走）：
+ *  使用者指定的資料夾優先；否則
+ *  打包版：文件資料夾下的「AI Instant Translator/glossaries」；開發階段：專案的 glossaries 資料夾。
+ */
+function resolveGlossaryDir({ isPackaged, appPath, documentsPath, custom }) {
+  const chosen = String(custom || '').trim();
+  if (chosen) return path.resolve(chosen);
+  return isPackaged ? path.join(documentsPath, APP_FOLDER, 'glossaries') : path.join(appPath, 'glossaries');
+}
+
+module.exports = { resolveOutputBase, resolveGlossaryDir, APP_FOLDER };

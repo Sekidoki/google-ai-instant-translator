@@ -9,7 +9,10 @@ const DEFAULTS = {
   targetLang: 'zh', // 譯文語言：zh（臺灣正體）/ en / ja
   fallbackLang: 'en', // 發言本身已是 targetLang 時，改翻成此語言
   languageHints: [], // 例如 ['ja-JP','en-US']；空陣列＝自動偵測
-  glossary: '', // 每行一個：「詞」或「詞=譯文」
+  glossary: '', // 舊版單一術語表（啟動時會搬進術語表資料夾後清空）
+  glossaryDir: '', // 自訂術語表資料夾；空字串＝預設位置
+  glossaryOrder: [], // 術語表優先順序（檔名清單；靠前者優先）
+  glossaryOff: [], // 停用的術語表（檔名清單）；資料夾內新增的檔案預設啟用
   showOriginal: true,
   showTranslation: true,
   displayMode: 'paged', // paged＝分頁（好讀）／live＝即時捲動（可看翻譯過程）

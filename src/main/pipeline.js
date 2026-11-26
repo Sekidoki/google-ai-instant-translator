@@ -5,7 +5,7 @@ const { EventEmitter } = require('node:events');
 const { TranscribeSession } = require('./session');
 const { Translator, LANGS } = require('./translator');
 const { TranscriptWriter } = require('./transcript');
-const { parseGlossary } = require('./settings');
+const { mergeGlossaries } = require('./glossary');
 const { TurnSegmenter } = require('./segmenter');
 const { DraftTranslator } = require('./draft');
 const { stabilizeDraft } = require('./stability');
@@ -24,7 +24,7 @@ const MAX_RECENT = 8; // 即時模式畫面上保留的最近句數（更舊的�
 class Pipeline extends EventEmitter {
   constructor({ apiKey, settings, outputBase }) {
     super();
-    const glossary = parseGlossary(settings.glossary);
+    const glossary = mergeGlossaries(settings.glossaries);
     this.settings = settings;
     this.paged = settings.displayMode !== 'live';
     this.targetLang = LANGS.includes(settings.targetLang) ? settings.targetLang : 'zh';

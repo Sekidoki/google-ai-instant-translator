@@ -5,8 +5,10 @@ const {
 } = require('electron');
 const { loadDotEnv } = require('./env');
 const { createSettingsStore } = require('./settings');
+const { parseImport, exportCsv } = require('./glossary');
+const { createGlossaryStore, applyState } = require('./glossary-store');
 const { Pipeline } = require('./pipeline');
-const { resolveOutputBase } = require('./paths');
+const { resolveOutputBase, resolveGlossaryDir } = require('./paths');
 
 loadDotEnv(path.join(app.getAppPath(), '.env'));
 
@@ -128,6 +130,24 @@ function outputInfo() {
   return { dir: outputBase(), custom: !!store.get().outputDir.trim(), packaged: app.isPackaged };
 }
 
+// ---------- 術語表 ----------
+function glossaryDir() {
+  return resolveGlossaryDir({
+    isPackaged: app.isPackaged,
+    appPath: app.getAppPath(),
+    documentsPath: app.getPath('documents'),
+    custom: store.get().glossaryDir,
+  });
+}
+/** 每次依目前設定建立（無狀態，只是路徑＋檔案操作），使用者換資料夾後立即生效。 */
+const gs = () => createGlossaryStore(glossaryDir());
+const glossaryInfo = () => ({ dir: glossaryDir(), custom: !!store.get().glossaryDir.trim() });
+/** 讀取資料夾，套用個人的優先順序與停用清單。 */
+function currentGlossaries() {
+  const st = store.get();
+  return applyState(gs().list(), { order: st.glossaryOrder, off: st.glossaryOff });
+}
+
 // ---------- IPC ----------
 function sendControl(channel, payload) {
   controlWin?.webContents.send(channel, payload);
@@ -137,6 +157,9 @@ function registerIpc() {
   ipcMain.handle('settings:get', () => ({ ...store.get(), apiKeyEnc: undefined, keySource: keySource() }));
   ipcMain.handle('settings:set', (_e, patch) => {
     delete patch.apiKeyEnc;
+    for (const k of ['glossaryOrder', 'glossaryOff']) {
+      if (k in patch) patch[k] = (Array.isArray(patch[k]) ? patch[k] : []).filter((x) => typeof x === 'string').slice(0, 200);
+    }
     const prev = store.get().displayId;
     store.set(patch);
     pushOverlaySettings();
@@ -166,7 +189,7 @@ function registerIpc() {
     if (pipeline) return { ok: false, error: '已在執行中' };
     const apiKey = getApiKey();
     if (!apiKey) return { ok: false, error: '尚未設定 Gemini API 金鑰' };
-    const s = store.get();
+    const s = { ...store.get(), glossaries: currentGlossaries() };
     try {
       const p = new Pipeline({ apiKey, settings: s, outputBase: outputBase() });
       p.on('overlay', (st) => overlayWin?.webContents.send('overlay:state', st));
@@ -210,6 +233,66 @@ function registerIpc() {
     require('node:fs').mkdirSync(dir, { recursive: true });
     return shell.openPath(dir);
   });
+  // 術語表：一份一個檔案，放在術語表資料夾。檔案路徑只在主程序處理。
+  ipcMain.handle('glossary:list', () => {
+    try {
+      return { entries: gs().list(), ...glossaryInfo() };
+    } catch (e) {
+      return { entries: [], ...glossaryInfo(), error: `無法讀取術語表資料夾：${e.message}` };
+    }
+  });
+  ipcMain.handle('glossary:dir-choose', async () => {
+    const r = await dialog.showOpenDialog(controlWin, {
+      title: '選擇術語表資料夾',
+      defaultPath: glossaryDir(),
+      properties: ['openDirectory', 'createDirectory'],
+    });
+    if (!r.canceled && r.filePaths[0]) store.set({ glossaryDir: r.filePaths[0] });
+    return glossaryInfo();
+  });
+  ipcMain.handle('glossary:dir-reset', () => {
+    store.set({ glossaryDir: '' });
+    return glossaryInfo();
+  });
+  ipcMain.handle('glossary:save', (_e, g) => gs().save(g || {}));
+  ipcMain.handle('glossary:delete', (_e, id) => gs().remove(id, (p) => shell.trashItem(p)));
+  ipcMain.handle('glossary:folder', () => {
+    gs().list();
+    return shell.openPath(glossaryDir());
+  });
+  ipcMain.handle('glossary:import', async () => {
+    const r = await dialog.showOpenDialog(controlWin, {
+      title: '匯入術語表',
+      filters: [{ name: '術語表（txt／csv／tsv）', extensions: ['txt', 'csv', 'tsv'] }],
+      properties: ['openFile', 'multiSelections'],
+    });
+    if (r.canceled) return { added: [], errors: [] };
+    const fsp = require('node:fs/promises');
+    const added = [];
+    const errors = [];
+    for (const f of r.filePaths) {
+      try {
+        const st = await fsp.stat(f);
+        if (st.size > 2_000_000) throw new Error('檔案超過 2 MB');
+        const found = parseImport(path.basename(f), await fsp.readFile(f, 'utf8'));
+        if (!found.length) throw new Error('沒有可用的詞條');
+        for (const g of found) added.push(gs().save(g));
+      } catch (e) {
+        errors.push(`${path.basename(f)}：${e.message}`);
+      }
+    }
+    return { added, errors };
+  });
+  ipcMain.handle('glossary:export', async () => {
+    const r = await dialog.showSaveDialog(controlWin, {
+      title: '匯出術語表',
+      defaultPath: path.join(app.getPath('documents'), '術語表.csv'),
+      filters: [{ name: 'CSV', extensions: ['csv'] }],
+    });
+    if (r.canceled || !r.filePath) return { ok: false };
+    require('node:fs').writeFileSync(r.filePath, exportCsv(gs().list()));
+    return { ok: true };
+  });
   ipcMain.handle('overlay:edit', (_e, on) => setEditMode(!!on));
   ipcMain.handle('overlay:toggle', () => toggleOverlayVisible());
 }
@@ -229,6 +312,11 @@ function registerShortcuts() {
 // ---------- 啟動 ----------
 app.whenReady().then(async () => {
   store = createSettingsStore(path.join(app.getPath('userData'), 'settings.json'));
+  // 舊版單一術語表 → 搬成資料夾裡的一個檔案
+  if (store.get().glossary.trim()) {
+    gs().save({ name: '我的術語表', text: store.get().glossary });
+    store.set({ glossary: '' });
+  }
 
   // 只允許麥克風（audio）權限
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb, details) =>

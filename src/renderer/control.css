@@ -82,3 +82,19 @@ kbd { border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; backgro
   .live { order: 3; flex-basis: 100%; }
   .grid, .grid2 { grid-template-columns: 1fr; }
 }
+
+/* 術語表 */
+.gl { border: 1px solid var(--line); border-radius: 8px; margin-top: 10px; background: var(--bg); }
+.gl.off { opacity: .6; }
+.gl-head { display: grid; grid-template-columns: auto 1fr 130px auto; gap: 8px; align-items: center; padding: 8px 10px; }
+.gl-head input[type=text] { margin: 0; width: 100%; background: var(--card); }
+.gl-head .count { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.gl-body { padding: 0 10px 10px; }
+.gl-body textarea { background: var(--card); font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.gl-tools { display: flex; gap: 6px; align-items: center; }
+.gl-tools button { padding: 2px 8px; font-size: 12px; }
+button.danger:hover:not(:disabled) { border-color: var(--danger); color: var(--danger); }
+.gl-empty { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+@media (max-width: 560px) { .gl-head { grid-template-columns: auto 1fr; } }
+code { font-size: 12px; word-break: break-all; }
+.row { flex-wrap: wrap; }

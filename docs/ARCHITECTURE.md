@@ -29,6 +29,8 @@ API 金鑰只存在主程序。渲染程序以 `contextIsolation` + `sandbox` �
 | `src/main/translator.js` | 翻譯 prompt、路由規則、JSON 回應解析、最近 3 句上下文 |
 | `src/main/transcript.js` | 輸出檔案與 SRT 時間格式 |
 | `src/main/settings.js` | 設定預設值、持久化、術語表解析 |
+| `src/main/glossary.js` | 術語表合併（已啟用者；重複詞以上方為準）、txt／csv／tsv 匯入（CSV 依分類欄拆分）、CSV 匯出 |
+| `src/main/glossary-store.js` | 術語表資料夾：一份一個 .txt（首行 `# 分類: …`），讀寫、改名、刪除（進資源回收筒）；啟用與順序存在設定檔 |
 | `src/main/models.js` | 模型代碼（可用環境變數覆寫）與換線時間 |
 | `src/main/env.js` | 極簡 `.env` 解析 |
 | `src/renderer/control.*` | 控制視窗與麥克風擷取 |

@@ -88,6 +88,30 @@
     </div>
   </details>
 
+  <details id="glossBox">
+    <summary>術語表 <span id="glossBadge" class="badge"></span></summary>
+    <div class="body">
+      <p class="note">每份術語表是資料夾裡的一個 .txt 檔，可用任何編輯器維護、備份或放進版本控制。名稱即檔名；可為每份設定分類（領域）並個別啟用。開始時，已啟用的會合併使用，同一個詞出現在多份時，以排在上方的為準。</p>
+      <div class="row">
+        <input id="glDir" type="text" readonly aria-label="術語表資料夾">
+        <button id="glChooseDir">選擇…</button>
+        <button id="glResetDir">預設</button>
+      </div>
+      <p id="glDirNote" class="note"></p>
+      <div class="row">
+        <button id="glAdd">新增術語表</button>
+        <button id="glImport">匯入檔案…</button>
+        <button id="glFolder">開啟資料夾</button>
+        <button id="glRefresh">重新整理</button>
+        <button id="glExport">匯出 CSV</button>
+      </div>
+      <p class="note">匯入支援 .txt（每行「詞」或「詞=譯文」）與 .csv／.tsv（欄位：原文,譯文,分類），都會轉成資料夾內的 .txt。CSV 有「分類」欄時，會依分類自動拆成多份。</p>
+      <p id="glMsg" class="note" role="status"></p>
+      <div id="glList"></div>
+      <datalist id="glCats"><option value="技術"><option value="醫療"><option value="法律"><option value="財經"><option value="學術"><option value="宗教"><option value="人名地名"><option value="產品品牌"></datalist>
+    </div>
+  </details>
+
   <details>
     <summary>進階設定</summary>
     <div class="body">
@@ -100,9 +124,6 @@
       </div>
       <p class="note">自動值：中文 7、日文 5（未驗證的保守值）、英文 15。講得比閱讀速度快時，會自動精簡譯文，並以背景方式保留完整譯文存檔。</p>
       <label class="check"><input id="draftTranslate" type="checkbox"> 即時模式：講話途中就先翻譯正在講的部分（會增加 API 呼叫）</label>
-      <label>術語表（選填）
-        <textarea id="glossary" rows="4" placeholder="每行一個。「Wikimedia」＝保持原樣；「維基媒體=Wikimedia」＝指定譯法"></textarea>
-      </label>
       <label>輸出資料夾
         <span class="row"><input id="outDir" type="text" readonly><button id="chooseOut">選擇…</button><button id="resetOut">預設</button></span>
       </label>
