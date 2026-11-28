@@ -100,7 +100,7 @@ function parseImport(filename, content) {
 }
 
 function toText(entries) {
-  return entries.map((e) => (e.target ? `${e.term}=${e.target}` : e.term)).join('\n');
+  return entries.map((e) => (e.forms ? e.forms.join('=') : e.target ? `${e.term}=${e.target}` : e.term)).join('\n');
 }
 
 /** 匯出成 CSV（原文,譯文,分類），可再匯入。 */
@@ -108,7 +108,7 @@ function exportCsv(list) {
   const q = (s) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   const lines = ['原文,譯文,分類'];
   for (const g of normalizeGlossaries(list)) {
-    for (const e of parseGlossary(g.text)) lines.push([e.term, e.target, g.category].map(q).join(','));
+    for (const e of parseGlossary(g.text)) lines.push([e.term, e.forms ? e.forms.slice(1).join('=') : e.target, g.category].map(q).join(','));
   }
   return '﻿' + lines.join('\r\n') + '\r\n';
 }

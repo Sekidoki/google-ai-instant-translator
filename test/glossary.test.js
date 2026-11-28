@@ -49,6 +49,14 @@ test('parseImport：csv 沒有分類時只有一份；空檔回傳空陣列', ()
   assert.deepEqual(parseImport('x.txt', '# 只有註解'), []);
 });
 
+test('多語寫法：txt 匯入保留、CSV 匯出再匯入可往返', () => {
+  const t = parseImport('m.txt', 'stent=支架=ステント');
+  assert.equal(t[0].text, 'stent=支架=ステント');
+  const list = [{ id: 'a', name: 'A', enabled: true, text: 'stent=支架=ステント' }];
+  assert.equal(parseImport('o.csv', exportCsv(list))[0].text, 'stent=支架=ステント');
+  assert.deepEqual(mergeGlossaries(list)[0].forms, ['stent', '支架', 'ステント']);
+});
+
 test('exportCsv 與 parseImport 可往返', () => {
   const list = [{ id: 'a', name: 'A', category: '財經', enabled: true, text: 'IPO=首次公開發行\nETF' }];
   const back = parseImport('o.csv', exportCsv(list));

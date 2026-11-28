@@ -36,6 +36,20 @@ test('TranscriptWriter 產出五個檔案（跨平臺路徑）', () => {
   assert.equal(fs.readFileSync(path.join(w.dir, 'session.jsonl'), 'utf8').trim().split('\n').length, 2);
 });
 
+test('parseGlossary：英文=中文=日文 多語寫法', () => {
+  assert.deepEqual(parseGlossary('stent = 支架 = ステント\nECG=心電圖'), [
+    { term: 'stent', target: '支架', forms: ['stent', '支架', 'ステント'] },
+    { term: 'ECG', target: '心電圖' },
+  ]);
+});
+
+test('翻譯 prompt：多語術語以對等清單呈現', () => {
+  const p = buildSystemPrompt({ glossary: parseGlossary('stent=支架=ステント') });
+  assert.match(p, /Multilingual glossary/);
+  assert.match(p, /stent = 支架 = ステント/);
+  assert.doesNotMatch(p, /stent => /);
+});
+
 test('parseGlossary', () => {
   assert.deepEqual(parseGlossary('# c\nWikimedia\n維基媒體 = Wikimedia\n\n'), [
     { term: 'Wikimedia', target: '' },

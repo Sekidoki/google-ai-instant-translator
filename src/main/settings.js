@@ -32,10 +32,13 @@ function parseGlossary(text) {
     .map((l) => l.trim())
     .filter((l) => l && !l.startsWith('#'))
     .map((l) => {
-      const i = l.indexOf('=');
-      return i > 0
-        ? { term: l.slice(0, i).trim(), target: l.slice(i + 1).trim() }
-        : { term: l, target: '' };
+      // 「英文=中文=日文」：以 = 分隔的各語言寫法；超過兩個時另存於 forms。
+      const parts = l.split('=').map((s) => s.trim());
+      const term = parts[0];
+      const rest = parts.slice(1).filter(Boolean);
+      const e = { term, target: rest[0] || '' };
+      if (rest.length > 1) e.forms = [term, ...rest];
+      return e;
     })
     .filter((g) => g.term);
 }

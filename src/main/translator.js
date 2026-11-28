@@ -24,8 +24,15 @@ function buildSystemPrompt({ targetLang = 'zh', fallbackLang = 'en', glossary = 
     'The input is raw speech recognition output; silently fix obvious recognition slips only if the meaning is clear.',
     'Earlier sentences are provided as context only; do not translate or repeat them.',
   ];
-  const withTarget = glossary.filter((g) => g.target);
+  const multi = glossary.filter((g) => g.forms && g.forms.length > 2);
+  const withTarget = glossary.filter((g) => g.target && !(g.forms && g.forms.length > 2));
   const noTranslate = glossary.filter((g) => !g.target);
+  if (multi.length) {
+    lines.push(
+      'Multilingual glossary (each entry lists the same term in different languages; whichever form appears in the input, write the form of the output language): '
+      + multi.map((g) => g.forms.join(' = ')).join('; '),
+    );
+  }
   if (withTarget.length) {
     lines.push('Glossary (use these exact renderings): ' + withTarget.map((g) => `${g.term} => ${g.target}`).join('; '));
   }
