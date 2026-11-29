@@ -8,7 +8,7 @@
 
 ## 快速開始
 
-需要 Node.js 20 以上。
+需要 Node.js 22.12 以上。
 
 ```bash
 npm install
