@@ -103,13 +103,13 @@ class Pipeline extends EventEmitter {
     this.startedAt = Date.now();
   }
 
-  pushAudio(buf) {
+  pushAudio(buf, chRms) {
     this.session.sendAudio(buf);
     // 每秒記錄一次送出的音量（含輸入增益後），供事後比對辨識空窗期
     this.levels ??= new LevelLogger({
       onWindow: (w) => fs.appendFile(path.join(this.writer.dir, 'audio-levels.jsonl'), JSON.stringify(w) + '\n', () => {}),
     });
-    this.levels.push(buf);
+    this.levels.push(buf, chRms);
   }
 
   _debug(kind, text) {

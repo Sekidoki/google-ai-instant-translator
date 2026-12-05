@@ -14,7 +14,7 @@ contextBridge.exposeInMainWorld('api', {
   listDisplays: () => ipcRenderer.invoke('displays:list'),
   start: () => ipcRenderer.invoke('pipeline:start'),
   stop: () => ipcRenderer.invoke('pipeline:stop'),
-  sendAudio: (buf) => ipcRenderer.send('audio:chunk', buf),
+  sendAudio: (buf, ch) => ipcRenderer.send('audio:chunk', buf, ch),
   openOutput: (which) => ipcRenderer.invoke('output:open', which),
   outputInfo: () => ipcRenderer.invoke('output:info'),
   chooseOutput: () => ipcRenderer.invoke('output:choose'),

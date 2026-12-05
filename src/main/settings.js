@@ -5,6 +5,9 @@ const path = require('node:path');
 const DEFAULTS = {
   apiKeyEnc: null, // safeStorage 加密後的 base64
   micId: '',
+  micAutoGain: true, // 瀏覽器自動增益（講者音量忽大忽小、離麥克風遠時較穩）
+  micNoiseSuppress: true, // 瀏覽器降噪（壓低持續的底噪）
+  micDynamicGain: true, // 動態增益：小聲時自動放大（在程式內處理，與瀏覽器自動增益獨立）
   micGain: 0, // 輸入增益（dB，0–30）；講者離麥克風遠、音量偏小時調高
   displayId: null,
   targetLang: 'zh', // 譯文語言：zh（臺灣正體）/ en / ja

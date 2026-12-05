@@ -8,7 +8,7 @@ let node = null;
 
 // ---------- 設定 ----------
 const bound = ['micGain', 'fontSize', 'opacity', 'displayMode', 'readingCps', 'hideAfterSec', 'targetLang', 'fallbackLang'];
-const checks = ['showOriginal', 'showTranslation', 'draftTranslate'];
+const checks = ['micAutoGain', 'micDynamicGain', 'micNoiseSuppress', 'showOriginal', 'showTranslation', 'draftTranslate'];
 
 async function loadSettings() {
   const s = await window.api.getSettings();
@@ -50,6 +50,7 @@ bound.forEach((k) =>
 checks.forEach((k) =>
   $(k).addEventListener('change', () => {
     window.api.setSettings({ [k]: $(k).checked });
+    if (k === 'micDynamicGain') applyGain();
     updatePreview();
   })
 );
@@ -307,7 +308,7 @@ window.addEventListener('focus', () => refreshMics());
 
 // dB → 線性倍率，即時送給 AudioWorklet（執行中也可調整）
 function applyGain() {
-  node?.port.postMessage({ gain: 10 ** (Number($('micGain').value) / 20) });
+  node?.port.postMessage({ gain: 10 ** (Number($('micGain').value) / 20), dynamic: $('micDynamicGain').checked });
 }
 
 async function startCapture() {
@@ -315,8 +316,8 @@ async function startCapture() {
     audio: {
       deviceId: $('mic').value ? { exact: $('mic').value } : undefined,
       echoCancellation: false,
-      autoGainControl: false,
-      noiseSuppression: false,
+      autoGainControl: $('micAutoGain').checked,
+      noiseSuppression: $('micNoiseSuppress').checked,
     },
   });
   ctx = new AudioContext({ sampleRate: 16000 });
@@ -324,7 +325,7 @@ async function startCapture() {
   const src = ctx.createMediaStreamSource(stream);
   node = new AudioWorkletNode(ctx, 'pcm-chunker', { channelCount: 2, channelCountMode: 'max' });
   node.port.onmessage = (e) => {
-    window.api.sendAudio(e.data.pcm);
+    window.api.sendAudio(e.data.pcm, e.data.ch);
     $('level').style.width = Math.min(100, Math.round(e.data.rms * 400)) + '%';
   };
   applyGain();
@@ -347,6 +348,7 @@ function setRunning(on) {
   $('stateText').textContent = on ? '執行中' : '未啟動';
   $('state').classList.toggle('on', on);
   $('mic').disabled = on;
+  $('micAutoGain').disabled = $('micNoiseSuppress').disabled = on; // 擷取條件只在開始時套用
   if (!on && micRefreshPending) refreshMics();
 }
 

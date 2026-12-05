@@ -31,6 +31,9 @@
     <h2>輸入與輸出</h2>
     <div class="grid2">
       <label>麥克風 <select id="mic"></select></label>
+      <label class="check"><input id="micAutoGain" type="checkbox"> 自動增益（開啟時建議把下方輸入增益調回 0）</label>
+      <label class="check"><input id="micDynamicGain" type="checkbox"> 動態增益（講者聲音小時自動放大，可隨時切換）</label>
+      <label class="check"><input id="micNoiseSuppress" type="checkbox"> 降噪</label>
       <label>輸入增益 <span class="rng"><input id="micGain" type="range" min="0" max="30" step="1"><output id="micGainV"></output></span></label>
       <label>字幕顯示螢幕 <select id="display"></select></label>
       <label>翻譯成

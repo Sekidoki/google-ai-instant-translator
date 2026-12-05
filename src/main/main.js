@@ -211,7 +211,7 @@ function registerIpc() {
     overlayWin?.webContents.send('overlay:state', { clear: true });
     return { ok: true, dir: p?.outputDir };
   });
-  ipcMain.on('audio:chunk', (_e, buf) => pipeline?.pushAudio(Buffer.from(buf)));
+  ipcMain.on('audio:chunk', (_e, buf, ch) => pipeline?.pushAudio(Buffer.from(buf), ch));
 
   ipcMain.handle('output:info', () => outputInfo());
   ipcMain.handle('output:choose', async () => {
