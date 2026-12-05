@@ -9,6 +9,7 @@ const { mergeGlossaries } = require('./glossary');
 const { TurnSegmenter } = require('./segmenter');
 const { DraftTranslator } = require('./draft');
 const { stabilizeDraft } = require('./stability');
+const { LevelLogger } = require('./levels');
 const { DEFAULT_CPS, RateMeter, Pacer, readingUnits } = require('./pacing');
 
 const MAX_RECENT = 8; // 即時模式畫面上保留的最近句數（更舊的只存在檔案裡）
@@ -104,6 +105,11 @@ class Pipeline extends EventEmitter {
 
   pushAudio(buf) {
     this.session.sendAudio(buf);
+    // 每秒記錄一次送出的音量（含輸入增益後），供事後比對辨識空窗期
+    this.levels ??= new LevelLogger({
+      onWindow: (w) => fs.appendFile(path.join(this.writer.dir, 'audio-levels.jsonl'), JSON.stringify(w) + '\n', () => {}),
+    });
+    this.levels.push(buf);
   }
 
   _debug(kind, text) {
