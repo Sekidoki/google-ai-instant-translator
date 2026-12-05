@@ -5,6 +5,7 @@ const path = require('node:path');
 const DEFAULTS = {
   apiKeyEnc: null, // safeStorage 加密後的 base64
   micId: '',
+  micGain: 0, // 輸入增益（dB，0–30）；講者離麥克風遠、音量偏小時調高
   displayId: null,
   targetLang: 'zh', // 譯文語言：zh（臺灣正體）/ en / ja
   fallbackLang: 'en', // 發言本身已是 targetLang 時，改翻成此語言

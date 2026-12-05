@@ -7,7 +7,7 @@ let glossaries = [];
 let node = null;
 
 // ---------- 設定 ----------
-const bound = ['fontSize', 'opacity', 'displayMode', 'readingCps', 'hideAfterSec', 'targetLang', 'fallbackLang'];
+const bound = ['micGain', 'fontSize', 'opacity', 'displayMode', 'readingCps', 'hideAfterSec', 'targetLang', 'fallbackLang'];
 const checks = ['showOriginal', 'showTranslation', 'draftTranslate'];
 
 async function loadSettings() {
@@ -16,6 +16,7 @@ async function loadSettings() {
   checks.forEach((k) => ($(k).checked = s[k]));
   $('hints').value = (s.languageHints || []).join(', ');
   $('fontSizeV').value = s.fontSize + ' px';
+  $('micGainV').value = '+' + s.micGain + ' dB';
   $('opacityV').value = Math.round(s.opacity * 100) + '%';
   updatePreview();
   await refreshGlossaries();
@@ -40,6 +41,7 @@ bound.forEach((k) =>
   $(k).addEventListener('input', () => {
     const v = $(k).type === 'range' || $(k).type === 'number' ? Number($(k).value) : $(k).value;
     window.api.setSettings({ [k]: v });
+    if (k === 'micGain') { $('micGainV').value = '+' + v + ' dB'; applyGain(); }
     if (k === 'fontSize') $('fontSizeV').value = v + ' px';
     if (k === 'opacity') $('opacityV').value = Math.round(v * 100) + '%';
     updatePreview();
@@ -64,7 +66,10 @@ $('hints').addEventListener('change', () =>
   window.api.setSettings({ languageHints: $('hints').value.split(/[,\s]+/).filter(Boolean) })
 );
 $('display').addEventListener('change', () => window.api.setSettings({ displayId: Number($('display').value) }));
-$('mic').addEventListener('change', () => window.api.setSettings({ micId: $('mic').value }));
+$('mic').addEventListener('change', () => {
+  wantedMic = $('mic').value;
+  window.api.setSettings({ micId: wantedMic });
+});
 
 $('saveKey').addEventListener('click', async () => {
   const r = await window.api.saveKey($('apiKey').value);
@@ -265,23 +270,50 @@ window.addEventListener('focus', () => {
 });
 
 // ---------- 麥克風 ----------
+let wantedMic = ''; // 使用者偏好的裝置；裝置暫時拔除時保留，插回後自動選回
+let micRefreshPending = false;
+
+// 只列舉、不重新要權限；沿用目前選擇，找不到時退回偏好裝置或系統預設
+async function refreshMics() {
+  if (running) { micRefreshPending = true; return; } // 執行中下拉選單鎖定，停止後再更新
+  micRefreshPending = false;
+  const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
+  const current = $('mic').value;
+  const sel = $('mic');
+  sel.replaceChildren(...devs.map((d) => {
+    const o = document.createElement('option');
+    o.value = d.deviceId;
+    o.textContent = d.label || '麥克風';
+    return o;
+  }));
+  const pick = [current, wantedMic].find((id) => id && devs.some((d) => d.deviceId === id));
+  if (pick) sel.value = pick;
+}
+
 async function listMics(selected) {
+  wantedMic = selected || '';
   try {
     const tmp = await navigator.mediaDevices.getUserMedia({ audio: true });
     tmp.getTracks().forEach((t) => t.stop());
   } catch (e) {
     showError('無法取得麥克風權限：' + e.message + '（請於作業系統隱私設定允許本程式使用麥克風）');
   }
-  const devs = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput');
-  $('mic').innerHTML = devs.map((d) => `<option value="${d.deviceId}">${d.label || '麥克風'}</option>`).join('');
-  if (selected && devs.some((d) => d.deviceId === selected)) $('mic').value = selected;
+  await refreshMics();
+}
+
+// 插拔麥克風時自動更新清單；回到視窗時再補一次（部分平臺不一定觸發 devicechange）
+navigator.mediaDevices.addEventListener('devicechange', () => refreshMics());
+window.addEventListener('focus', () => refreshMics());
+
+// dB → 線性倍率，即時送給 AudioWorklet（執行中也可調整）
+function applyGain() {
+  node?.port.postMessage({ gain: 10 ** (Number($('micGain').value) / 20) });
 }
 
 async function startCapture() {
   stream = await navigator.mediaDevices.getUserMedia({
     audio: {
       deviceId: $('mic').value ? { exact: $('mic').value } : undefined,
-      channelCount: 1,
       echoCancellation: false,
       autoGainControl: false,
       noiseSuppression: false,
@@ -290,11 +322,12 @@ async function startCapture() {
   ctx = new AudioContext({ sampleRate: 16000 });
   await ctx.audioWorklet.addModule('audio-worklet.js');
   const src = ctx.createMediaStreamSource(stream);
-  node = new AudioWorkletNode(ctx, 'pcm-chunker');
+  node = new AudioWorkletNode(ctx, 'pcm-chunker', { channelCount: 2, channelCountMode: 'max' });
   node.port.onmessage = (e) => {
     window.api.sendAudio(e.data.pcm);
     $('level').style.width = Math.min(100, Math.round(e.data.rms * 400)) + '%';
   };
+  applyGain();
   src.connect(node);
 }
 
@@ -314,6 +347,7 @@ function setRunning(on) {
   $('stateText').textContent = on ? '執行中' : '未啟動';
   $('state').classList.toggle('on', on);
   $('mic').disabled = on;
+  if (!on && micRefreshPending) refreshMics();
 }
 
 function showError(msg) {
